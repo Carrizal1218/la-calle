@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#14181b">
+    <meta name="description" content="Una calle de una ciudad inventada: camina, entra a las tiendas y maneja. Se juega en el navegador.">
+    <title>La Calle</title>
+    <link rel="icon" href="recursos/icono.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="src/estilo.css">
+    <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+  </head>
+  <body>
+    <canvas id="lienzo"></canvas>
+
+    <div id="marcador">
+      <div id="dinero"></div>
+      <div id="aviso"></div>
+      <div id="robo" class="ayuda"></div>
+      <div id="accion" class="ayuda"></div>
+      <div id="vel"></div>
+      <div id="mandos">WASD caminar · Shift correr · E tomar · F auto · Q asaltar · Esc pausa</div>
+      <div id="aviso-equipo" role="status"></div>
+    </div>
+
+    <div id="tactil" class="fuera">
+      <div id="zona-mira"></div>
+      <div id="zona-palanca"><div id="palanca"><div id="palanca-bola"></div></div></div>
+      <div id="botones">
+        <button type="button" data-hace="auto">Auto</button>
+        <button type="button" data-hace="correr" class="a-pie">Correr</button>
+        <button type="button" data-hace="freno" class="en-auto">Freno</button>
+        <button type="button" data-hace="tomar" class="a-pie">Tomar</button>
+        <button type="button" data-hace="asaltar" class="a-pie">Asaltar</button>
+        <button type="button" data-hace="vista">Vista</button>
+      </div>
+      <button type="button" id="boton-pausa" data-hace="pausa" aria-label="Pausa"><i></i><i></i></button>
+    </div>
+
+    <section id="menu" class="pantalla portada fuera">
+      <div class="columna">
+        <h1>La Calle</h1>
+        <p class="bajada">Una calle de una ciudad que no existe. Camina, entra a las tiendas, súbete al auto que quieras.</p>
+        <nav>
+          <button type="button" id="jugar" class="principal">Jugar</button>
+          <button type="button" data-abre="controles">Controles</button>
+          <button type="button" data-abre="opciones">Opciones</button>
+          <button type="button" data-abre="creditos">Créditos</button>
+          <button type="button" id="completa">Pantalla completa</button>
+        </nav>
+        <p id="nota-movil" class="nota fuera">En teléfono corre con la calidad más baja y necesita uno reciente. Se juega mejor con la pantalla acostada, y mucho mejor en una computadora.</p>
+      </div>
+    </section>
+
+    <section id="carga" class="pantalla portada fuera">
+      <div class="columna">
+        <h2 id="carga-paso">Descargando la calle</h2>
+        <div class="riel" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="carga-paso"><i id="barra"></i></div>
+        <p id="carga-dice" class="nota"></p>
+        <nav><button type="button" id="entrar" class="principal fuera">Entrar a la calle</button></nav>
+      </div>
+    </section>
+
+    <section id="pausa" class="pantalla velo fuera">
+      <div class="columna">
+        <h2>Pausa</h2>
+        <nav>
+          <button type="button" id="continuar" class="principal">Continuar</button>
+          <button type="button" data-abre="controles">Controles</button>
+          <button type="button" data-abre="opciones">Opciones</button>
+          <button type="button" data-abre="creditos">Créditos</button>
+          <button type="button" id="reiniciar">Volver a empezar</button>
+        </nav>
+      </div>
+    </section>
+
+    <section id="opciones" class="pantalla velo fuera">
+      <div class="columna">
+        <h2>Opciones</h2>
+        <label class="fila" for="op-sensibilidad"><span>Sensibilidad</span><input type="range" id="op-sensibilidad" min="0.3" max="2.5" step="0.05"><output id="op-sensibilidad-dice"></output></label>
+        <label class="fila" for="op-volumen"><span>Volumen</span><input type="range" id="op-volumen" min="0" max="1" step="0.05"><output id="op-volumen-dice"></output></label>
+        <div class="fila"><span>Momento</span><div class="opciones" id="op-momento"><button type="button" data-valor="tarde">Tarde</button><button type="button" data-valor="noche">Noche</button></div></div>
+        <div class="fila"><span>Calidad</span><div class="opciones" id="op-calidad"><button type="button" data-valor="auto">Automática</button><button type="button" data-valor="baja">Baja</button><button type="button" data-valor="media">Media</button><button type="button" data-valor="alta">Alta</button></div></div>
+        <p class="nota">La automática baja resolución, sombras, gente y autos cuando el equipo no alcanza. Si eliges Baja antes de jugar, también se descargan imágenes más pequeñas.</p>
+        <nav><button type="button" class="volver principal">Volver</button></nav>
+      </div>
+    </section>
+
+    <section id="controles" class="pantalla velo fuera">
+      <div class="columna">
+        <h2>Controles</h2>
+        <dl class="con-teclado">
+          <dt>W A S D</dt><dd>Caminar, o manejar dentro del auto</dd>
+          <dt>Ratón</dt><dd>Mirar</dd>
+          <dt>Shift</dt><dd>Correr</dd>
+          <dt>F</dt><dd>Subir a un auto o bajarse</dd>
+          <dt>Espacio</dt><dd>Freno de mano</dd>
+          <dt>E</dt><dd>Tomar algo de una tienda o dejarlo</dd>
+          <dt>Q</dt><dd>Asaltar; corriendo, derribar</dd>
+          <dt>V</dt><dd>Primera persona; en el auto, desde el techo</dd>
+          <dt>N</dt><dd>Tarde o noche</dd>
+          <dt>H</dt><dd>Esconder los letreros</dd>
+          <dt>Esc</dt><dd>Pausa</dd>
+        </dl>
+        <dl class="con-dedos">
+          <dt>Palanca</dt><dd>Caminar, o manejar dentro del auto</dd>
+          <dt>Arrastrar a la derecha</dt><dd>Mirar</dd>
+          <dt>Auto</dt><dd>Subir a un auto o bajarse</dd>
+          <dt>Correr</dt><dd>Se queda puesto hasta tocarlo otra vez</dd>
+          <dt>Tomar</dt><dd>Tomar algo de una tienda o dejarlo</dd>
+          <dt>Asaltar</dt><dd>Corriendo, derribar</dd>
+          <dt>Vista</dt><dd>Primera persona; en el auto, desde el techo</dd>
+        </dl>
+        <p class="nota">A veces un ladrón arrebata una bolsa: derríbalo y regrésasela a quien se la quitó.</p>
+        <nav><button type="button" class="volver principal">Volver</button></nav>
+      </div>
+    </section>
+
+    <section id="creditos" class="pantalla velo fuera">
+      <div class="columna ancha">
+        <h2>Créditos</h2>
+        <h3>Autos</h3>
+        <p>Modelos publicados en Sketchfab con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">Creative Commons Atribución</a>. Los modificamos: sin emblemas, letras ni placas, con puertas que abren y archivos más ligeros.</p>
+        <ul>
+          <li><a href="https://sketchfab.com/3d-models/784e4656aca649cca55d6b18740a19b2" target="_blank" rel="noopener">El superdeportivo</a>, de Lambo_SC04</li>
+          <li><a href="https://sketchfab.com/3d-models/ff0eb2242d0e42eb8b7034b4db639e56" target="_blank" rel="noopener">El deportivo</a>, de temp0.crazy</li>
+          <li><a href="https://sketchfab.com/3d-models/4e261bd2d93a438ebdabf8cc6b41cf58" target="_blank" rel="noopener">El sedán</a>, de Davidson741</li>
+          <li><a href="https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd" target="_blank" rel="noopener">El compacto</a>, <a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166" target="_blank" rel="noopener">el de tres puertas</a> y <a href="https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f" target="_blank" rel="noopener">la furgoneta</a>, de DanielZhabotinsky</li>
+          <li><a href="https://sketchfab.com/3d-models/2c2fcccdd96948aaa655f936aa325f0d" target="_blank" rel="noopener">La pickup</a>, de speedmodel</li>
+          <li><a href="https://sketchfab.com/3d-models/5c0007c0c6ed4d298b8c80646efa09d2" target="_blank" rel="noopener">La combi</a>, de ProPolyModels</li>
+          <li><a href="https://sketchfab.com/3d-models/2b30faa611e64177a94a69098d27d1fb" target="_blank" rel="noopener">El clásico</a>, de phac</li>
+        </ul>
+        <h3>Gente</h3>
+        <p>Personas y movimientos de <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">Microsoft Rocketbox</a>, licencia MIT.</p>
+        <h3>Materiales y objetos</h3>
+        <p><a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> y <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a>, de dominio público (CC0).</p>
+        <h3>Sonido</h3>
+        <p>Pasos y golpes de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0). Ambiente, puertas y monedas generados con ElevenLabs. Motores, llantas y choque, hechos con código.</p>
+        <h3>Programas</h3>
+        <p><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> y <a href="https://github.com/zeux/meshoptimizer" target="_blank" rel="noopener">meshoptimizer</a>, licencia MIT.</p>
+        <p class="nota">La ciudad, sus negocios y sus anuncios son inventados. El detalle completo viene en el archivo CREDITOS.md del repositorio.</p>
+        <nav><button type="button" class="volver principal">Volver</button></nav>
+      </div>
+    </section>
+
+    <section id="sin-webgl" class="pantalla portada fuera">
+      <div class="columna">
+        <h2>Este navegador no puede dibujar la calle</h2>
+        <p>El juego necesita WebGL 2. Prueba con una versión reciente de Chrome, Edge, Firefox o Safari, y revisa que la aceleración por hardware esté encendida en su configuración.</p>
+        <nav><button type="button" class="recargar principal">Volver a intentar</button></nav>
+      </div>
+    </section>
+
+    <section id="error" class="pantalla portada fuera" role="alert">
+      <div class="columna">
+        <h2 id="error-titulo"></h2>
+        <p id="error-texto"></p>
+        <nav><button type="button" class="recargar principal">Volver a cargar</button></nav>
+      </div>
+    </section>
+
+    <noscript>Este juego necesita JavaScript.</noscript>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
